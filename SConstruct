@@ -14,7 +14,7 @@ env.Append(CPPDEFINES=["IOS_ENABLED", "APPLE_EMBEDDED_ENABLED", "UNIX_ENABLED", 
 if target == "debug":
     env.Append(CPPDEFINES=["DEBUG_ENABLED"])
 env.Append(CCFLAGS=["-arch", "arm64", "-isysroot", sdk, "-miphoneos-version-min=14.0",
-                    "-fblocks", "-fvisibility=hidden", "-fno-exceptions", "-fno-rtti",
+                    "-fblocks", "-fvisibility=hidden", "-fno-exceptions",
                     "-Wall", "-Werror=return-type", "-Werror=deprecated-declarations",
                     "-O0" if target == "debug" else "-O2"])
 env.Append(CXXFLAGS=["-std=gnu++17", "-stdlib=libc++"])

@@ -49,6 +49,7 @@ class BuildConfigTests(unittest.TestCase):
                 self.assertEqual("DEBUG_ENABLED" in definitions, target == "debug")
                 self.assertNotIn("DEV_ENABLED", definitions)
                 self.assertNotIn("DEBUG_MEMORY_ALLOC", definitions)
+                self.assertNotIn("-fno-rtti", config["CCFLAGS"])
                 for flag in ("-fobjc-arc", "-fblocks", "-fmodules", "-fcxx-modules", "-miphoneos-version-min=14.0"):
                     self.assertIn(flag, config["CCFLAGS"])
 
