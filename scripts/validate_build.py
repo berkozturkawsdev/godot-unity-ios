@@ -28,7 +28,7 @@ def validate():
             assert "SupportedPlatformVariant" not in lib
             archive = framework / lib["LibraryIdentifier"] / lib["LibraryPath"]
             assert archive.read_bytes().startswith(b"!<arch>\n")
-            subprocess.run(["xcrun", "lipo", "-verify_arch", "arm64", str(archive)], check=True)
+            subprocess.run(["xcrun", "lipo", str(archive), "-verify_arch", "arm64"], check=True)
             symbols = subprocess.check_output(["xcrun", "nm", "-gU", str(archive)], text=True)
             assert "__Z14init_unity_adsv" in symbols and "__Z16deinit_unity_adsv" in symbols
     print("Debug/release XCFramework package validation passed")
