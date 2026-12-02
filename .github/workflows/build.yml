@@ -1,0 +1,77 @@
+name: Build iOS plugin
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Report and verify toolchain
+        run: |
+          test "$(git -C godot rev-parse HEAD)" = 14d19694e0c88a3f9e82d899a0400f27a24c176e
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun swift --version
+          python3 -m pip install scons==4.8.1
+      - name: Test installer and state transitions
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          clang++ -std=c++17 tests/ad_state_test.cpp -o bin/ad_state_test
+          bin/ad_state_test
+          clang++ -std=c++17 tests/registration_impl.cpp tests/registration_link_test.cpp -o bin/registration_link_test
+          bin/registration_link_test
+      - name: Build ARM64 debug and release
+        run: bash scripts/build.sh
+      - name: Package and validate
+        run: |
+          bash scripts/package.sh
+          python3 scripts/validate_build.py
+      - name: Install pinned Godot editor and export templates
+        run: bash scripts/setup_ci_godot.sh
+      - name: Test Godot manager and unsigned iOS application link
+        run: |
+          Godot --version
+          python3 scripts/test_godot.py
+          bash scripts/link_demo.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-unity-ios
+          path: dist/godot-unity-ios.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-logs
+          path: build/**/*.xcactivitylog
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: godot-unity-ios
+          path: dist
+      - name: Publish tag release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" dist/godot-unity-ios.zip --verify-tag --generate-notes

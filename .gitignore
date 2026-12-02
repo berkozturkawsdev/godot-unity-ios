@@ -1,0 +1,16 @@
+thirdparty/*
+!thirdparty/README.md
+bin/*
+!bin/.gitkeep
+.godot/
+**/.godot/
+.sconsign*
+*.o
+*.os
+*.obj
+*.exe
+__pycache__/
+.venv/
+build/
+dist/
+*.zip

@@ -1,0 +1,12 @@
+[config]
+name="UnityAds"
+binary="GodotUnityAds.xcframework"
+initialization="init_unity_ads"
+deinitialization="deinit_unity_ads"
+
+[dependencies]
+linked=["UnityAds.xcframework"]
+embedded=[]
+system=["Foundation.framework", "UIKit.framework"]
+files=["omsdk-v1.js", "omid-session-client-v1.js", "UnityAdsPrivacy.bundle"]
+linker_flags=["-ObjC"]
