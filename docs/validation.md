@@ -16,8 +16,8 @@
 | Windows demo | Headless editor import and runtime smoke test passed after correcting a method-name collision |
 | Shell scripts | Bash syntax validation passed |
 | GitHub Actions workflow | actionlint 1.7.12 passed |
-| Native iOS debug/release compilation | NOT RUN — requires macOS GitHub Actions |
-| XCFramework packaging and installed GDIP detection | NOT RUN — requires compiled libraries |
+| Native iOS debug/release compilation | PASSED on macos-26, Xcode 26.6 / iPhoneOS 26.5 SDK |
+| XCFramework packaging | PASSED for both targets; ARM64 archives and C++ initialization/deinitialization symbols verified |
 | Unsigned iOS demo linking | NOT RUN — CI gate provided for both targets |
 | Physical iPhone initialization/load/show | NOT RUN — physical device required |
 | App Store archive/privacy report | NOT RUN — game-specific signing and disclosures required |
@@ -44,6 +44,36 @@ Use your own iOS Game ID/ad units in test mode. For debug and release exports:
 
 CI does not substitute for these checks. No device results are claimed.
 
-The first macOS CI run requires committing/pushing this new repository and
-dispatching its workflow. No remote branch, tag or GitHub Release has been created
-by this implementation session.
+## Native build configuration audit
+
+The first macOS run exposed the missing platform include directory. Verified
+`godot/platform/ios/platform_config.h` and `platform_thread.h` in the pinned tree.
+SConstruct now emits `-Igodot -Igodot/platform/ios -Isrc`, matching the platform
+include convention in the official Godot iOS plugin SConstruct and the engine's
+`platform/ios/detect.py`. The next run exposed `-fno-rtti`, incompatible with
+`typeid` in `core/templates/paged_allocator.h`; removed it to match the engine's
+default RTTI behavior. No Godot source modifications or error suppression.
+
+Both targets use C++17/libc++, ARC, blocks/modules, ARM64/iphoneos, iOS 14.0,
+`IOS_ENABLED`, `APPLE_EMBEDDED_ENABLED`, `UNIX_ENABLED`, `COREAUDIO_ENABLED`,
+`THREADS_ENABLED` and `NDEBUG`. Only debug defines `DEBUG_ENABLED`; neither is a
+developer build (`DEV_ENABLED`). Historical plugin flags such as
+`DEBUG_MEMORY_ALLOC` are not copied from older engine configurations: the pinned
+4.6.1 SConstruct is the authority for template definitions.
+
+Godot SCons generates these headers for each corresponding template target;
+the build checks each is nonempty before compiling:
+
+- `core/disabled_classes.gen.h`
+- `core/version_generated.gen.h`
+- `core/object/gdvirtual.gen.inc`
+- `core/extension/gdextension_interface.gen.h`
+
+`tests/test_build_config.py` exercises both target configurations without Xcode
+and guards the platform include paths, ABI definitions, ARC/modules and RTTI.
+Unity Ads remains 4.22.0; the runner remains macos-26.
+
+Both static-library output names now explicitly end in `.a`, and the package
+validator places the archive before `lipo -verify_arch arm64` as required by the
+tool's command syntax. Native build and XCFramework validation passed in
+[Actions run 46868597997](https://github.com/berkozturkawsdev/godot-unity-ios/actions/runs/46868597997).

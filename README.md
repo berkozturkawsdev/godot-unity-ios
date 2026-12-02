@@ -6,8 +6,9 @@ Game IDs and ad unit IDs are supplied at runtime; one compiled plugin serves
 multiple games. Minimum deployment target: **iOS 14.0**, matching Godot 4.6.1
 (the selected Unity SDK itself declares iOS 13.0).
 
-**Validation status:** source and Windows tests are implemented. Native compilation,
-unsigned application linking and physical iPhone tests have not yet run. See
+**Validation status:** ARM64 debug and release native compilation and XCFramework
+package validation have passed on GitHub Actions. Unsigned demo linking is being
+validated separately; physical iPhone tests have not run. See
 [validation results](docs/validation.md). This is not yet a device-validated release.
 
 ## Setup and Windows development

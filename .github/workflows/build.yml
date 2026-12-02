@@ -39,6 +39,11 @@ jobs:
         run: |
           bash scripts/package.sh
           python3 scripts/validate_build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-unity-ios
+          path: dist/godot-unity-ios.zip
+          if-no-files-found: error
       - name: Install pinned Godot editor and export templates
         run: bash scripts/setup_ci_godot.sh
       - name: Test Godot manager and unsigned iOS application link
@@ -46,11 +51,6 @@ jobs:
           Godot --version
           python3 scripts/test_godot.py
           bash scripts/link_demo.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: godot-unity-ios
-          path: dist/godot-unity-ios.zip
-          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
