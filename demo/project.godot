@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="Unity Ads iOS Demo"
+config/icon="res://icon.svg"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
