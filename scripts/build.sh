@@ -7,9 +7,12 @@ cd "$ROOT"
   echo 'Godot submodule must be 4.6.1-stable' >&2; exit 1;
 }
 bash scripts/download_sdk.sh
+headers=(core/disabled_classes.gen.h core/version_generated.gen.h core/object/gdvirtual.gen.inc
+  core/extension/gdextension_interface.gen.h)
 for target in debug release; do
-  scons -C godot platform=ios arch=arm64 target="template_$target" \
-    core/disabled_classes.gen.h core/version_generated.gen.h core/object/gdvirtual.gen.inc \
-    core/extension/gdextension_interface.gen.h
+  scons -C godot platform=ios arch=arm64 target="template_$target" "${headers[@]}"
+  for header in "${headers[@]}"; do
+    [[ -s "godot/$header" ]] || { echo "Missing generated Godot header: $header" >&2; exit 1; }
+  done
   scons target="$target" -j "$(sysctl -n hw.logicalcpu)"
 done
