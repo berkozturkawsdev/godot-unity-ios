@@ -18,7 +18,8 @@
 | GitHub Actions workflow | actionlint 1.7.12 passed |
 | Native iOS debug/release compilation | PASSED on macos-26, Xcode 26.6 / iPhoneOS 26.5 SDK |
 | XCFramework packaging | PASSED for both targets; ARM64 archives and C++ initialization/deinitialization symbols verified |
-| Unsigned iOS demo linking | NOT RUN — CI gate provided for both targets |
+| Installed GDIP detection and unsigned iOS demo linking | PASSED for debug and release; generated plugin initialization and SDK framework references verified |
+| SDK resources in linked apps | PASSED: both JavaScript files and UnityAdsPrivacy.bundle/PrivacyInfo.xcprivacy present |
 | Physical iPhone initialization/load/show | NOT RUN — physical device required |
 | App Store archive/privacy report | NOT RUN — game-specific signing and disclosures required |
 
@@ -76,4 +77,12 @@ Unity Ads remains 4.22.0; the runner remains macos-26.
 Both static-library output names now explicitly end in `.a`, and the package
 validator places the archive before `lipo -verify_arch arm64` as required by the
 tool's command syntax. Native build and XCFramework validation passed in
-[Actions run 46868597997](https://github.com/berkozturkawsdev/godot-unity-ios/actions/runs/46868597997).
+[Actions run 46870376673](https://github.com/berkozturkawsdev/godot-unity-ios/actions/runs/46870376673).
+The same build job passed both unsigned iOS application links and resource checks.
+The ZIP is available as its `godot-unity-ios` artifact; it has also been downloaded
+locally to `dist/godot-unity-ios.zip` and its outer artifact SHA-256 and inner
+ARM64 archive metadata verified. No compiled binaries are committed.
+
+The demo now explicitly enables ETC2/ASTC texture import and supplies an application
+icon, both required by the pinned iOS exporter. Native artifacts upload immediately
+after validation; later integration failures still fail the workflow and release gate.
