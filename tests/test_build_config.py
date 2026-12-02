@@ -23,6 +23,7 @@ class BuildConfigTests(unittest.TestCase):
                 return kwargs["target"]
 
             def StaticLibrary(self, *args):
+                self.values["library"] = args[0]
                 return args
 
         env = Environment()
@@ -41,6 +42,7 @@ class BuildConfigTests(unittest.TestCase):
         for target in ("debug", "release"):
             with self.subTest(target=target):
                 config = self.configuration(target)
+                self.assertEqual(config["library"], f"bin/GodotUnityAds.{target}.a")
                 self.assertEqual(config["CPPPATH"], ["godot", "godot/platform/ios", "src"])
                 self.assertTrue((ROOT / "godot/platform/ios/platform_config.h").is_file())
                 definitions = config["CPPDEFINES"]

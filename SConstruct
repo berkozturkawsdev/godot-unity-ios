@@ -22,4 +22,4 @@ env.Append(CCFLAGS=["-fobjc-arc", "-fmodules", "-fcxx-modules"])
 env.Append(CCFLAGS=["-Fthirdparty/UnityAds.xcframework/ios-arm64"])
 sources = Glob("src/*.cpp") + Glob("src/*.mm")
 objects = [env.StaticObject(target=f"build/{target}/{os.path.basename(str(source))}.o", source=source) for source in sources]
-Default(env.StaticLibrary(f"bin/GodotUnityAds.{target}", objects))
+Default(env.StaticLibrary(f"bin/GodotUnityAds.{target}.a", objects))
