@@ -7,6 +7,7 @@ var _log: TextEdit
 var _game: LineEdit
 var _rewarded: LineEdit
 var _interstitial: LineEdit
+var _banner: LineEdit
 var _privacy: CheckBox
 var _framework: OptionButton
 var _rewards := 0
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_game = _make_input(column, "iOS Game ID")
 	_rewarded = _make_input(column, "Rewarded ad unit ID")
 	_interstitial = _make_input(column, "Interstitial ad unit ID")
+	_banner = _make_input(column, "Banner ad unit ID (optional)")
 	_framework = OptionButton.new()
 	_framework.add_item("Opt-in framework: consent denied")
 	_framework.add_item("Opt-out framework: opted out")
@@ -40,6 +42,13 @@ func _ready() -> void:
 	_button(column, "Show rewarded", func(): _show_result(AdsManager.show_rewarded()))
 	_button(column, "Load interstitial", AdsManager.load_interstitial)
 	_button(column, "Show interstitial", func(): _show_result(AdsManager.show_interstitial()))
+	var banners := HBoxContainer.new()
+	column.add_child(banners)
+	_button(banners, "Load banner", AdsManager.load_banner)
+	_button(banners, "Top", func(): _show_result(AdsManager.show_banner("top")))
+	_button(banners, "Bottom", func(): _show_result(AdsManager.show_banner("bottom")))
+	_button(banners, "Hide", AdsManager.hide_banner)
+	_button(banners, "Destroy", AdsManager.destroy_banner)
 	_status = Label.new()
 	_status.text = "Not initialized" if Engine.has_singleton("UnityAds") else "Native plugin unavailable — editor demo is safe to use"
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -79,6 +88,7 @@ func _initialize_ads() -> void:
 	AdsManager.game_id = _game.text.strip_edges()
 	AdsManager.rewarded_ad_unit_id = _rewarded.text.strip_edges()
 	AdsManager.interstitial_ad_unit_id = _interstitial.text.strip_edges()
+	AdsManager.banner_ad_unit_id = _banner.text.strip_edges()
 	var settings := {"non_behavioral": true}
 	match _framework.selected:
 		0: settings.merge({"consent_framework": "opt_in", "user_consent": false})
@@ -103,4 +113,4 @@ func _append_log(message: String) -> void:
 
 func _process(_delta: float) -> void:
 	if _readiness:
-		_readiness.text = "Rewarded ready: %s | Interstitial ready: %s" % [AdsManager.is_rewarded_ready(), AdsManager.is_interstitial_ready()]
+		_readiness.text = "Rewarded: %s | Interstitial: %s | Banner: %s" % [AdsManager.is_rewarded_ready(), AdsManager.is_interstitial_ready(), AdsManager.is_banner_ready()]

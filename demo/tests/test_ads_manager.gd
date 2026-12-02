@@ -15,6 +15,19 @@ class FakeAds extends RefCounted:
 	signal interstitial_closed(unit: String)
 	signal interstitial_show_failed(unit: String, message: String)
 	signal privacy_configuration_failed(message: String)
+	signal banner_loaded(unit: String)
+	signal banner_load_failed(unit: String, message: String)
+	signal banner_show_failed(unit: String, message: String)
+	signal banner_impression(unit: String)
+	signal banner_clicked(unit: String)
+	var banner_ready := false
+	func load_banner(_unit: String) -> void: calls.append("load_banner")
+	func show_banner(_unit: String, position: String) -> void: calls.append("show_banner:" + position)
+	func hide_banner() -> void: calls.append("hide_banner")
+	func destroy_banner() -> void:
+		banner_ready = false
+		calls.append("destroy_banner")
+	func is_banner_ready(_unit: String) -> bool: return banner_ready
 	var calls: Array[String] = []
 	var rewarded_ready := false
 	var interstitial_ready := false
@@ -38,6 +51,9 @@ func run() -> void:
 	var manager = script.new()
 	root.add_child(manager)
 	assert(not manager.initialize()) # Editor without singleton.
+	assert(not manager.show_banner())
+	manager.hide_banner()
+	manager.destroy_banner()
 	var fake := FakeAds.new()
 	manager._ads = fake
 	manager.game_id = "test-game"
@@ -82,6 +98,54 @@ func run() -> void:
 	var before: int = fake.calls.count("load_rewarded")
 	await create_timer(0.04).timeout
 	assert(fake.calls.count("load_rewarded") == before + 1)
+	assert(not manager.is_banner_ready())
+	assert(not manager.show_banner())
+	assert(fake.calls.count("load_banner") == 0)
+	manager.banner_ad_unit_id = "banner"
+	manager.load_banner()
+	manager.load_banner()
+	assert(fake.calls.count("load_banner") == 1)
+	fake.banner_ready = true
+	fake.banner_loaded.emit("banner")
+	assert(manager.is_banner_ready())
+	assert(not manager.show_banner("middle"))
+	assert(manager.show_banner("top"))
+	assert(fake.calls.has("show_banner:top"))
+	manager.hide_banner()
+	assert(manager.is_banner_ready())
+	assert(manager.show_banner())
+	fake.rewarded_ready = true
+	fake.rewarded_loaded.emit("reward")
+	assert(manager.show_rewarded()) # Banner never owns the fullscreen lock.
+	fake.rewarded_ready = false
+	fake.rewarded_skipped.emit("reward")
+	fake.banner_ready = false
+	fake.banner_load_failed.emit("banner", "expired")
+	before = fake.calls.count("load_banner")
+	await create_timer(0.04).timeout
+	assert(fake.calls.count("load_banner") == before + 1)
+	fake.banner_load_failed.emit("banner", "offline")
+	manager.destroy_banner()
+	before = fake.calls.count("load_banner")
+	await create_timer(0.04).timeout
+	assert(fake.calls.count("load_banner") == before)
+	assert(not manager.is_banner_ready())
+	manager.load_banner()
+	assert(fake.calls.count("load_banner") == before + 1)
+	manager.destroy_banner()
+	fake.banner_loaded.emit("banner") # Late signal must not resurrect readiness.
+	assert(not manager.is_banner_ready())
+	var preloaded_manager = script.new()
+	root.add_child(preloaded_manager)
+	var preload_fake := FakeAds.new()
+	preloaded_manager._ads = preload_fake
+	preloaded_manager.game_id = "test-game"
+	preloaded_manager.banner_ad_unit_id = "banner"
+	preloaded_manager.privacy_settings = manager.privacy_settings
+	assert(preloaded_manager.initialize())
+	preload_fake.initialized.emit()
+	assert(preload_fake.calls.count("load_banner") == 1)
+	preloaded_manager.queue_free()
 	manager.queue_free()
 	print("AdsManager tests passed")
 	quit(0)

@@ -8,10 +8,15 @@ signal rewarded_skipped
 signal interstitial_closed
 signal readiness_changed
 signal log_message(message: String)
+signal banner_impression
+signal banner_clicked
 
 var game_id := ""
 var rewarded_ad_unit_id := ""
 var interstitial_ad_unit_id := ""
+var banner_ad_unit_id := ""
+var _banner_enabled := false
+var _banner_generation := 0
 var test_mode := true
 var debug_enabled := false
 var privacy_settings: Dictionary = {}
@@ -25,9 +30,9 @@ var _initializing := false
 var _initialized := false
 var _showing := ""
 var _last_interstitial_msec := -1
-var _loading := {"rewarded": false, "interstitial": false}
-var _retry_scheduled := {"rewarded": false, "interstitial": false}
-var _attempts := {"rewarded": 0, "interstitial": 0}
+var _loading := {"rewarded": false, "interstitial": false, "banner": false}
+var _retry_scheduled := {"rewarded": false, "interstitial": false, "banner": false}
+var _attempts := {"rewarded": 0, "interstitial": 0, "banner": 0}
 
 func _ready() -> void:
 	if Engine.has_singleton("UnityAds"):
@@ -64,6 +69,13 @@ func _connect_signals() -> void:
 	_ads.rewarded_completed.connect(_on_rewarded_completed)
 	_ads.rewarded_skipped.connect(_on_rewarded_skipped)
 	_ads.interstitial_closed.connect(_on_interstitial_closed)
+	_ads.banner_loaded.connect(_on_loaded.bind("banner"))
+	_ads.banner_load_failed.connect(_on_load_failed.bind("banner"))
+	_ads.banner_show_failed.connect(_on_show_failed.bind("banner"))
+	_ads.banner_impression.connect(func(unit: String):
+		if unit == banner_ad_unit_id and _banner_enabled: banner_impression.emit())
+	_ads.banner_clicked.connect(func(unit: String):
+		if unit == banner_ad_unit_id and _banner_enabled: banner_clicked.emit())
 
 func _on_initialized() -> void:
 	_initializing = false
@@ -72,6 +84,7 @@ func _on_initialized() -> void:
 	_report("SDK initialized")
 	load_rewarded()
 	load_interstitial()
+	load_banner()
 
 func _on_initialization_failed(message: String) -> void:
 	_initializing = false
@@ -85,9 +98,39 @@ func load_interstitial() -> void:
 	_load("interstitial")
 
 func _unit(kind: String) -> String:
+	if kind == "banner": return banner_ad_unit_id
 	return rewarded_ad_unit_id if kind == "rewarded" else interstitial_ad_unit_id
 
+func load_banner() -> void:
+	_banner_enabled = true
+	_load("banner")
+
+func is_banner_ready() -> bool:
+	return _banner_enabled and _is_ready("banner")
+
+func show_banner(position: String = "bottom") -> bool:
+	if not is_banner_ready() or position not in ["top", "bottom"]:
+		return false
+	_ads.show_banner(banner_ad_unit_id, position)
+	return true
+
+func hide_banner() -> void:
+	if _ads != null: _ads.hide_banner()
+
+func destroy_banner() -> void:
+	_banner_enabled = false
+	_banner_generation += 1
+	_loading.banner = false
+	_retry_scheduled.banner = false
+	_attempts.banner = 0
+	if _ads != null: _ads.destroy_banner()
+	readiness_changed.emit()
+
+func _exit_tree() -> void:
+	destroy_banner()
+
 func _load(kind: String) -> void:
+	if kind == "banner" and not _banner_enabled: return
 	if not _initialized or _ads == null or _unit(kind).is_empty():
 		return
 	if _loading[kind] or _retry_scheduled[kind] or _showing == kind or _is_ready(kind):
@@ -125,6 +168,7 @@ func _show(kind: String) -> bool:
 	return true
 
 func _on_loaded(unit: String, kind: String) -> void:
+	if kind == "banner" and not _banner_enabled: return
 	if unit != _unit(kind):
 		return
 	_loading[kind] = false
@@ -133,6 +177,7 @@ func _on_loaded(unit: String, kind: String) -> void:
 	readiness_changed.emit()
 
 func _on_load_failed(unit: String, message: String, kind: String) -> void:
+	if kind == "banner" and not _banner_enabled: return
 	if unit != _unit(kind):
 		return
 	_loading[kind] = false
@@ -141,12 +186,15 @@ func _on_load_failed(unit: String, message: String, kind: String) -> void:
 	_retry(kind)
 
 func _retry(kind: String) -> void:
+	if kind == "banner" and not _banner_enabled: return
 	if _retry_scheduled[kind] or not _initialized:
 		return
 	_retry_scheduled[kind] = true
 	var delay := minf(maxf(0.01, retry_max_seconds), maxf(0.01, retry_base_seconds) * pow(2.0, mini(_attempts[kind], 16)))
 	_attempts[kind] += 1
+	var generation := _banner_generation
 	await get_tree().create_timer(delay).timeout
+	if kind == "banner" and generation != _banner_generation: return
 	if not is_inside_tree():
 		return
 	_retry_scheduled[kind] = false

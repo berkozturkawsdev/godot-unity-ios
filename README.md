@@ -111,7 +111,7 @@ dedicated resource bundle so it does not overwrite Godot's own app manifest.
 ## Unity dashboard and IDs
 
 Create/select your project in Unity's Monetization dashboard and enable iOS
-monetization. Copy the **iOS Game ID**, create separate rewarded and interstitial
+monetization. Copy the **iOS Game ID**, create separate rewarded, interstitial and banner
 ad units, and copy their exact case-sensitive IDs. Match the dashboard format to
 the API you call. Do not use Android IDs. Configure store details, age designation,
 ad filters and your developer website. Start with test mode enabled.
@@ -169,6 +169,38 @@ continue gameplay. The autoload's signals include `reward_completed`,
 `log_message(message)`. Debug console output is off by default.
 
 ## Direct native API and signals
+
+### Banner ads
+
+Set `AdsManager.banner_ad_unit_id` before initialization to preload an optional
+banner. Leave it empty to make no banner requests. Call `load_banner()` to load
+again after destroying it. Loading never automatically displays a banner.
+
+```gdscript
+if AdsManager.is_banner_ready():
+    AdsManager.show_banner("bottom") # Or "top"; bottom is the default.
+AdsManager.hide_banner() # Retains the loaded banner for reuse.
+AdsManager.destroy_banner() # Releases it and cancels pending loads/retries.
+```
+
+One 320×50-point banner overlays the game, centered inside the iOS window's
+safe area. Reserve space in your game UI; the plugin does not resize the Godot
+viewport. Safe-area constraints follow rotation. Banner loading failures and
+expiration use the manager's existing retry policy; retrying loads a hidden ad,
+so call show again after readiness changes. Banners do not acquire the fullscreen
+ad lock. Manager signals `banner_impression` and `banner_clicked` have no arguments.
+
+The native singleton exposes `load_banner(id)`, `show_banner(id, position="bottom")`,
+`is_banner_ready(id)`, `hide_banner()` and `destroy_banner()`. Native signals
+`banner_loaded(id)`, `banner_impression(id)`, `banner_clicked(id)`,
+`banner_load_failed(id, message)` and `banner_show_failed(id, message)` report
+asynchronous outcomes. Loading another ID replaces the single current banner;
+destroying invalidates late SDK callbacks. Banner support follows the
+[Unity 4.22 banner API](https://docs.unity.com/en-us/ads-ios/4.22.0/sdk-integration/banner-ads).
+Banner native compilation and physical-device behavior still need validation;
+the earlier build results above predate this addition.
+
+### Fullscreen ads and initialization
 
 ```gdscript
 if Engine.has_singleton("UnityAds"):
